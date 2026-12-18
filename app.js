@@ -85,6 +85,7 @@ function sampleData() {
       { id: uid("asset"), name: "Canon EOS M50", category: "tech", price: 899, purchaseDate: yearsAgo(4, 4, 5), trackingMode: "calendar", uses: 1, target: 2, resaleValue: 420, visual: "camera", notes: "Sold to a friend", status: "sold", soldPrice: 420, soldDate: isoDate(new Date(now.getFullYear(), now.getMonth() - 5, 21)), soldPlatform: "Friend" },
     ],
     wishlist: [],
+    expenses: [], budgets: {}, recurring: [], goals: [],
   };
 }
 
@@ -94,7 +95,7 @@ function loadData() {
     if (raw) {
       const data = JSON.parse(raw);
       if (data && Array.isArray(data.assets)) {
-        const migrated = { ...sampleData(), ...data, assets: data.assets, wishlist: data.wishlist || [] };
+        const migrated = { ...sampleData(), ...data, assets: data.assets, wishlist: data.wishlist || [], expenses: data.expenses || [], budgets: data.budgets || {}, recurring: data.recurring || [], goals: data.goals || [] };
         if (Number(data.version || 1) < 2) migrated.theme = "light";
         migrated.version = 2;
         return migrated;
@@ -194,7 +195,22 @@ function renderWishlist() {
   const items = state.data.wishlist || [];
   target.innerHTML = items.length ? `<div class="wishlist-list-label">Saved for later</div>${items.slice(-4).reverse().map((item) => `<div class="wishlist-row"><span>${categoryIcon(item.category)}</span><span><b>${escapeHtml(item.name)}</b><small>${money(item.price)} · ${item.resale}% resale estimate</small></span><button data-wishlist-add="${item.id}" type="button">Add</button><button data-wishlist-delete="${item.id}" type="button" aria-label="Remove wishlist item">×</button></div>`).join("")}` : "";
 }
-function renderAll() { applyTheme(); renderPersonalTagline(); renderCurrencyLabels(); renderKpis(); renderInventory(); renderRankings(); renderResale(); updateSimulator(); renderWishlist(); }
+function currentBudgetMonth() { return $("#budget-month")?.value || today().slice(0, 7); }
+function renderMoneyPlan() {
+  if (!$("#budget-month")) return;
+  if (!$("#budget-month").value) $("#budget-month").value = today().slice(0, 7);
+  const month = currentBudgetMonth(); const expenses = state.data.expenses || []; const selected = expenses.filter((item) => (item.date || "").slice(0, 7) === month);
+  const spent = selected.reduce((sum, item) => sum + Number(item.amount || 0), 0); const totalBudget = Object.values(state.data.budgets || {}).reduce((sum, amount) => sum + Number(amount || 0), 0);
+  $("#budget-spent").textContent = money(spent); $("#budget-remaining").textContent = money(totalBudget - spent); $("#budget-remaining").classList.toggle("text-red", totalBudget > 0 && spent > totalBudget); $("#budget-limit-label").textContent = totalBudget ? `${money(totalBudget)} total category limits` : "Set category limits below";
+  $("#expense-count").textContent = selected.length; const monthly = (state.data.recurring || []).reduce((sum, bill) => sum + Number(bill.amount || 0) * (bill.frequency === "weekly" ? 4.33 : bill.frequency === "yearly" ? 1 / 12 : 1), 0); $("#recurring-total").textContent = money(monthly);
+  const cats = {}; selected.forEach((item) => { cats[item.category] = (cats[item.category] || 0) + Number(item.amount || 0); });
+  $("#budget-category-list").innerHTML = Object.entries(state.data.budgets || {}).filter(([, limit]) => Number(limit) > 0).map(([cat, limit]) => { const amount = cats[cat] || 0; const pct = Math.min(100, amount / limit * 100); return `<div class="leaderboard-row"><span class="leaderboard-copy"><strong>${escapeHtml(cat)}</strong><small>${money(amount)} of ${money(limit)} · ${Math.round(amount / limit * 100)}%</small><span class="breakdown-bar"><span style="width:${pct}%;background:${amount > limit ? 'var(--red)' : ''}"></span></span></span><button type="button" data-budget-edit="${escapeHtml(cat)}">Edit</button><button type="button" data-budget-delete="${escapeHtml(cat)}" aria-label="Remove limit">×</button></div>`; }).join("") || `<div class="no-data">No category limits yet. Add a limit to make a monthly plan.</div>`;
+  const max = Math.max(1, ...Object.values(cats)); $("#expense-category-bars").innerHTML = Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,value]) => `<div class="breakdown-row"><div class="breakdown-label">${escapeHtml(cat)}<small>${money(value)} spent</small></div><div class="breakdown-bar"><span style="width:${value/max*100}%"></span></div><div class="breakdown-values"><strong>${money(value)}</strong></div></div>`).join("") || `<div class="no-data">Category spending appears here after you log expenses.</div>`;
+  $("#expense-table-body").innerHTML = selected.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(item=>`<tr><td><strong>${escapeHtml(item.name)}</strong>${item.note?`<small>${escapeHtml(item.note)}</small>`:""}</td><td>${escapeHtml(item.category)}</td><td>${dateLabel(item.date)}</td><td>${money(item.amount)}</td><td><button type="button" data-expense-delete="${item.id}" aria-label="Delete expense">×</button></td></tr>`).join("") || `<tr><td colspan="5"><div class="no-data">No expenses logged for this month.</div></td></tr>`;
+  $("#recurring-list").innerHTML = (state.data.recurring || []).map(bill=>`<div class="leaderboard-row"><span class="leaderboard-copy"><strong>${escapeHtml(bill.name)}</strong><small>${escapeHtml(bill.frequency)} · next ${dateLabel(bill.nextDate)}</small></span><strong>${money(bill.amount)}</strong><button type="button" data-bill-paid="${bill.id}">Paid</button><button type="button" data-bill-delete="${bill.id}" aria-label="Remove bill">×</button></div>`).join("") || `<div class="no-data">No recurring bills tracked yet.</div>`;
+  $("#savings-goals").innerHTML = (state.data.goals || []).map(goal=>{const pct=Math.min(100,Number(goal.saved||0)/Number(goal.target||1)*100);return `<div class="leaderboard-row"><span class="leaderboard-copy"><strong>${escapeHtml(goal.name)}</strong><small>${money(goal.saved)} saved of ${money(goal.target)} (${Math.round(pct)}%)</small><span class="breakdown-bar"><span style="width:${pct}%"></span></span></span><button type="button" data-goal-add="${goal.id}">＋ Add</button><button type="button" data-goal-delete="${goal.id}" aria-label="Delete goal">×</button></div>`;}).join("") || `<div class="no-data">Create a goal to track what you are saving for.</div>`;
+}
+function renderAll() { applyTheme(); renderPersonalTagline(); renderCurrencyLabels(); renderKpis(); renderInventory(); renderRankings(); renderResale(); updateSimulator(); renderWishlist(); renderMoneyPlan(); }
 
 function openModal(id) { $(`#${id}-modal`).classList.remove("hidden"); }
 function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classList.add("hidden")); state.editId = null; }
@@ -226,13 +242,18 @@ function savePersonalization(event) {
   renderAll();
   showToast("Your Luma view has been personalized.");
 }
-function switchTab(tab) { state.tab = tab; $$(".tab-pill").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab)); $$(".tab-panel").forEach((panel) => panel.classList.toggle("hidden", panel.id !== `tab-${tab}`)); }
+function switchTab(tab) { state.tab = tab; document.body.dataset.activeTab = tab; const morePage = tab === "resale" || tab === "philosophy"; $$(".tab-pill").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab || (morePage && button.id === "more-nav-toggle"))); $$(".tab-panel").forEach((panel) => panel.classList.toggle("hidden", panel.id !== `tab-${tab}`)); $("#more-nav-sheet")?.classList.add("hidden"); $("#more-nav-toggle")?.setAttribute("aria-expanded", "false"); }
 function saveWishlist() { const name = state.sim.name || "Untitled item"; const duplicate = state.data.wishlist.some((item) => item.name.toLowerCase() === name.toLowerCase()); if (duplicate) { showToast("That item is already on your wishlist."); return; } state.data.wishlist.push({ id: uid("wish"), name, category: state.sim.category, price: state.sim.price, resale: state.sim.resale, createdAt: today() }); persist(); renderAll(); showToast("Saved to your wishlist."); }
 function addWishlistItem(id) { const item = state.data.wishlist.find((wish) => wish.id === id); if (!item) return; openAssetModal(null, { name: item.name, category: item.category, price: item.price, purchaseDate: today(), trackingMode: "usage", uses: 1, target: 1, resaleValue: item.price * item.resale / 100, visual: item.category === "fashion" ? "jacket" : item.category === "fitness" ? "treadmill" : "laptop" }); }
 function deleteWishlistItem(id) { state.data.wishlist = state.data.wishlist.filter((item) => item.id !== id); persist(); renderAll(); showToast("Removed from wishlist."); }
 function addSimulatorAsset() { openAssetModal(null, { name: state.sim.name, category: state.sim.category, price: state.sim.price, purchaseDate: today(), trackingMode: "usage", uses: 1, target: 1, resaleValue: state.sim.price * state.sim.resale / 100, visual: state.sim.category === "fashion" ? "jacket" : state.sim.category === "fitness" ? "treadmill" : "laptop" }); }
 
+function addExpense(event) { event.preventDefault(); state.data.expenses ||= []; state.data.expenses.push({id:uid("expense"), name:$("#expense-name").value.trim(), amount:Number($("#expense-amount").value), category:$("#expense-category").value, date:$("#expense-date").value || today(), note:$("#expense-note").value.trim()}); persist(); event.target.reset(); $("#expense-date").value=today(); renderAll(); showToast("Expense logged."); }
+function addRecurring(event) { event.preventDefault(); state.data.recurring ||= []; state.data.recurring.push({id:uid("bill"),name:$("#recurring-name").value.trim(),amount:Number($("#recurring-amount").value),frequency:$("#recurring-frequency").value,nextDate:$("#recurring-next").value}); persist(); event.target.reset(); renderAll(); showToast("Recurring bill added."); }
+function addGoal(event) { event.preventDefault(); state.data.goals ||= []; state.data.goals.push({id:uid("goal"),name:$("#goal-name").value.trim(),target:Number($("#goal-target").value),saved:Number($("#goal-saved").value||0)}); persist(); event.target.reset(); renderAll(); showToast("Savings goal created."); }
 function handleClick(event) {
+  if(event.target.closest("#more-nav-toggle")){const sheet=$("#more-nav-sheet");const opening=sheet.classList.contains("hidden");sheet.classList.toggle("hidden",!opening);$("#more-nav-toggle").setAttribute("aria-expanded",String(opening));return;}
+  if(event.target.closest("#more-nav-close")){ $("#more-nav-sheet").classList.add("hidden");$("#more-nav-toggle").setAttribute("aria-expanded","false");return;}
   const tab = event.target.closest("[data-tab]"); if (tab) { switchTab(tab.dataset.tab); return; }
   const chip = event.target.closest("[data-category]"); if (chip) { state.selectedCategory = chip.dataset.category; renderInventory(); return; }
   if (event.target.closest("#filters-toggle")) { $("#filters-panel").classList.toggle("hidden"); $("#filters-toggle").classList.toggle("open"); return; }
@@ -263,6 +284,15 @@ function handleClick(event) {
   if (event.target.closest("#dismiss-tip")) { event.target.closest(".mindset-pill-banner").style.display = "none"; return; }
   if (event.target.closest("#export-json-btn")) { exportData(); return; }
   if (event.target.closest("#reset-sample-data-btn")) { resetSample(); return; }
+  const budgetEdit=event.target.closest("[data-budget-edit]"); if(budgetEdit){const category=budgetEdit.dataset.budgetEdit;const value=prompt(`Monthly limit for ${category}`,state.data.budgets[category]||"");if(value!==null&&Number(value)>0){state.data.budgets[category]=Number(value);persist();renderAll();}return;}
+  if(event.target.closest("#add-budget-btn")){const category=prompt("Category name for this monthly limit (for example Food or Housing)");if(!category)return;const value=prompt(`Monthly limit for ${category}`,state.data.budgets[category]||"");if(value!==null&&Number(value)>0){state.data.budgets[category.trim()]=Number(value);persist();renderAll();}return;}
+  const budgetDel=event.target.closest("[data-budget-delete]");if(budgetDel){delete state.data.budgets[budgetDel.dataset.budgetDelete];persist();renderAll();return;}
+  const expDel=event.target.closest("[data-expense-delete]");if(expDel){state.data.expenses=state.data.expenses.filter(x=>x.id!==expDel.dataset.expenseDelete);persist();renderAll();showToast("Expense removed.");return;}
+  const billDel=event.target.closest("[data-bill-delete]");if(billDel){state.data.recurring=state.data.recurring.filter(x=>x.id!==billDel.dataset.billDelete);persist();renderAll();return;}
+  const billPaid=event.target.closest("[data-bill-paid]");if(billPaid){const bill=state.data.recurring.find(x=>x.id===billPaid.dataset.billPaid);if(bill){state.data.expenses.push({id:uid("expense"),name:bill.name,amount:Number(bill.amount),category:"Subscriptions",date:bill.nextDate||today(),note:"Recurring bill paid"});const d=new Date(`${bill.nextDate||today()}T00:00:00`);if(bill.frequency==="weekly")d.setDate(d.getDate()+7);else if(bill.frequency==="yearly")d.setFullYear(d.getFullYear()+1);else d.setMonth(d.getMonth()+1);bill.nextDate=isoDate(d);persist();renderAll();showToast("Payment logged and next due date advanced.");}return;}
+  const goalAdd=event.target.closest("[data-goal-add]");if(goalAdd){const goal=state.data.goals.find(x=>x.id===goalAdd.dataset.goalAdd);const amount=Number(prompt(`How much are you adding to ${goal?.name}?`,""));if(goal&&amount>0){goal.saved=Number(goal.saved||0)+amount;persist();renderAll();showToast("Contribution added.");}return;}
+  const goalDel=event.target.closest("[data-goal-delete]");if(goalDel){state.data.goals=state.data.goals.filter(x=>x.id!==goalDel.dataset.goalDelete);persist();renderAll();return;}
+  if(event.target.closest("#export-expenses-btn")){const rows=[["Date","Name","Category","Amount","Note"],...(state.data.expenses||[]).map(x=>[x.date,x.name,x.category,x.amount,x.note])];const csv=rows.map(r=>r.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="luma-expenses.csv";a.click();URL.revokeObjectURL(a.href);return;}
 }
 
 function handleInput(event) {
@@ -271,8 +301,8 @@ function handleInput(event) {
   if (event.target.id === "resale-price" || event.target.id === "resale-date") { updateResalePreview(); return; }
   if (event.target.id === "form-category") return;
 }
-function handleChange(event) { if (event.target.id === "currency-select") { state.data.currency = event.target.value; persist(); renderAll(); showToast(`Currency changed to ${event.target.value}.`); return; } if (event.target.id === "status-filter") { state.statusFilter = event.target.value; renderInventory(); return; } if (event.target.id === "sort-select") { state.sort = event.target.value; renderInventory(); return; } if (event.target.id === "import-json-file" && event.target.files[0]) { importData(event.target.files[0]); return; } if (event.target.name === "tracking-mode") { setTrackingMode(event.target.value); return; } if (event.target.id === "resale-asset-select") { populateResale(event.target.value); return; } }
-function handleSubmit(event) { if (event.target.id === "asset-form") saveAsset(event); if (event.target.id === "resale-form") saveResale(event); if (event.target.id === "personalize-form") savePersonalization(event); }
+function handleChange(event) { if (event.target.id === "budget-month") { renderMoneyPlan(); return; } if (event.target.id === "currency-select") { state.data.currency = event.target.value; persist(); renderAll(); showToast(`Currency changed to ${event.target.value}.`); return; } if (event.target.id === "status-filter") { state.statusFilter = event.target.value; renderInventory(); return; } if (event.target.id === "sort-select") { state.sort = event.target.value; renderInventory(); return; } if (event.target.id === "import-json-file" && event.target.files[0]) { importData(event.target.files[0]); return; } if (event.target.name === "tracking-mode") { setTrackingMode(event.target.value); return; } if (event.target.id === "resale-asset-select") { populateResale(event.target.value); return; } }
+function handleSubmit(event) { if (event.target.id === "asset-form") saveAsset(event); if (event.target.id === "resale-form") saveResale(event); if (event.target.id === "personalize-form") savePersonalization(event); if(event.target.id==="expense-form")addExpense(event); if(event.target.id==="recurring-form")addRecurring(event); if(event.target.id==="goal-form")addGoal(event); }
 
-function bootstrap() { state.data = loadData(); setupPWA(); applyTheme(); $("#currency-select").value = state.data.currency; renderAll(); document.addEventListener("click", handleClick); document.addEventListener("input", handleInput); document.addEventListener("change", handleChange); document.addEventListener("submit", handleSubmit); document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModals(); }); }
+function bootstrap() { state.data = loadData(); document.body.dataset.activeTab="showcase"; setupPWA(); applyTheme(); $("#currency-select").value = state.data.currency; if($("#expense-date")) $("#expense-date").value=today(); if($("#recurring-next")) $("#recurring-next").value=today(); renderAll(); document.addEventListener("click", handleClick); document.addEventListener("input", handleInput); document.addEventListener("change", handleChange); document.addEventListener("submit", handleSubmit); document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModals(); }); }
 document.addEventListener("DOMContentLoaded", bootstrap);
