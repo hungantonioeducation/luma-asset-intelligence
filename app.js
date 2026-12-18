@@ -294,7 +294,7 @@ function handleClick(event) {
   const tab = event.target.closest("[data-tab]"); if (tab) { switchTab(tab.dataset.tab); return; }
   const chip = event.target.closest("[data-category]"); if (chip) { state.selectedCategory = chip.dataset.category; renderInventory(); return; }
   if (event.target.closest("#filters-toggle")) { $("#filters-panel").classList.toggle("hidden"); $("#filters-toggle").classList.toggle("open"); return; }
-  if (event.target.closest("#open-add-asset-btn") || event.target.closest("#empty-add-btn") || event.target.closest("#philosophy-add-btn")) { openAssetModal(); return; }
+  if (event.target.closest("#open-add-asset-btn") || event.target.closest("#mobile-add-asset-btn") || event.target.closest("#empty-add-btn") || event.target.closest("#philosophy-add-btn")) { openAssetModal(); return; }
   if (event.target.closest("#theme-toggle")) { state.data.theme = state.data.theme === "light" ? "dark" : "light"; persist(); applyTheme(); return; }
   if (event.target.closest("#install-app-btn")) { installApp(); return; }
   if (event.target.closest("#personalize-btn")) { openPersonalizeModal(); return; }
