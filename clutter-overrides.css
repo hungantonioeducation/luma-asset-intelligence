@@ -186,9 +186,9 @@
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   @media (max-width: 760px) {
     .app-header {
-      background: rgba(23,61,50,.90);
-      -webkit-backdrop-filter: saturate(180%) blur(22px);
-      backdrop-filter: saturate(180%) blur(22px);
+      background: rgba(23,61,50,var(--glass-header-alpha,.86));
+      -webkit-backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
+      backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
       box-shadow: 0 1px 0 rgba(255,255,255,.12);
     }
     .app-tabs-nav {
@@ -204,37 +204,37 @@
       border: 1px solid rgba(255,255,255,.64);
       border-radius: 28px;
       padding: 5px;
-      background: linear-gradient(145deg,rgba(255,255,255,.78),rgba(248,247,240,.58));
+      background: linear-gradient(145deg,rgba(255,255,255,var(--glass-alpha,.66)),rgba(248,247,240,calc(var(--glass-alpha,.66) - .12)));
       box-shadow: 0 8px 28px rgba(24,47,38,.19), inset 0 1px 0 rgba(255,255,255,.82), inset 0 -1px 0 rgba(255,255,255,.25);
-      -webkit-backdrop-filter: saturate(190%) blur(28px);
-      backdrop-filter: saturate(190%) blur(28px);
+      -webkit-backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
+      backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
     }
     .dark-theme .tabs-pill-container {
       border-color: rgba(231,245,232,.19);
-      background: linear-gradient(145deg,rgba(43,66,56,.82),rgba(26,44,36,.76));
+      background: linear-gradient(145deg,rgba(43,66,56,var(--glass-alpha,.66)),rgba(26,44,36,calc(var(--glass-alpha,.66) - .08)));
       box-shadow: 0 8px 30px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.14);
     }
     .tab-pill.active {
       border: 1px solid rgba(255,255,255,.72);
-      background: linear-gradient(150deg,rgba(255,255,255,.92),rgba(231,243,232,.75));
+      background: linear-gradient(150deg,rgba(255,255,255,var(--glass-alpha,.66)),rgba(231,243,232,calc(var(--glass-alpha,.66) - .08)));
       box-shadow: 0 2px 8px rgba(27,60,44,.12), inset 0 1px 0 rgba(255,255,255,.95);
     }
     .dark-theme .tab-pill.active {
       border-color: rgba(238,250,235,.2);
       color: #eff8e8;
-      background: linear-gradient(150deg,rgba(89,126,96,.54),rgba(48,82,64,.58));
+      background: linear-gradient(150deg,rgba(89,126,96,var(--glass-alpha,.66)),rgba(48,82,64,calc(var(--glass-alpha,.66) - .06)));
       box-shadow: 0 2px 10px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.14);
     }
     #more-nav-sheet {
       border-color: rgba(255,255,255,.72);
-      background: linear-gradient(145deg,rgba(255,254,250,.92),rgba(245,247,239,.84));
+      background: linear-gradient(145deg,rgba(255,254,250,var(--glass-alpha,.66)),rgba(245,247,239,calc(var(--glass-alpha,.66) - .10)));
       box-shadow: 0 -10px 45px rgba(20,38,30,.22), inset 0 1px 0 rgba(255,255,255,.94);
-      -webkit-backdrop-filter: saturate(185%) blur(30px);
-      backdrop-filter: saturate(185%) blur(30px);
+      -webkit-backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
+      backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
     }
     .dark-theme #more-nav-sheet {
       border-color: rgba(237,248,235,.16);
-      background: linear-gradient(145deg,rgba(36,56,47,.95),rgba(25,42,35,.92));
+      background: linear-gradient(145deg,rgba(36,56,47,var(--glass-alpha,.66)),rgba(25,42,35,calc(var(--glass-alpha,.66) - .06)));
       box-shadow: 0 -12px 48px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.1);
     }
     .more-sheet-link:active,.more-sheet-close:active,.tab-pill:active { transform: scale(.98); }
@@ -251,8 +251,8 @@
     }
     .search-box,.filter-toggle,.control-select-wrap select,.view-toggle {
       background: rgba(255,255,255,.68);
-      -webkit-backdrop-filter: saturate(150%) blur(14px);
-      backdrop-filter: saturate(150%) blur(14px);
+      -webkit-backdrop-filter: saturate(var(--glass-saturation,170%)) blur(calc(var(--glass-blur,24px) * .55));
+      backdrop-filter: saturate(var(--glass-saturation,170%)) blur(calc(var(--glass-blur,24px) * .55));
     }
     .dark-theme .search-box,.dark-theme .filter-toggle,.dark-theme .control-select-wrap select,.dark-theme .view-toggle {
       background: rgba(34,54,45,.78);
@@ -269,3 +269,39 @@
     #more-nav-sheet,.dark-theme #more-nav-sheet { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 }
+
+/* Glass strength control and task-oriented screen hierarchy. */
+.glass-control-section { border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: var(--panel-2); }
+.glass-control-section input[type="range"] { width: 100%; min-height: 34px; margin: 10px 0 0; accent-color: var(--forest-2); cursor: pointer; }
+.glass-range-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+#glass-strength-value { color: var(--forest-2); font-size: 14px; font-weight: 700; }
+.screen-intro { display: flex; min-width: 0; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 2px 0 18px; }
+.screen-intro h2 { margin: 3px 0 5px; color: var(--text); font: 650 clamp(25px,4vw,34px)/1.12 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif; letter-spacing: -.035em; }
+.screen-intro p:not(.screen-kicker) { max-width: 560px; margin: 0; color: var(--text-soft); font-size: 15px; line-height: 1.45; }
+.screen-kicker { margin: 0; color: var(--forest-2); font-size: 11px; font-weight: 800; letter-spacing: .11em; }
+.screen-count { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; color: var(--text-soft); background: var(--panel); font-size: 13px; font-weight: 650; }
+body[data-active-tab]:not([data-active-tab="showcase"]) .ceo-kpi-grid { display: none; }
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  @media (max-width: 760px) {
+    .app-header { background: rgba(23,61,50,var(--glass-header-alpha,.86)); }
+    .app-tabs-nav { border-top: 0; padding: 7px 14px calc(9px + env(safe-area-inset-bottom)); background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .search-box,.filter-toggle,.control-select-wrap select,.view-toggle { background: rgba(255,255,255,var(--glass-alpha,.66)); }
+    .dark-theme .search-box,.dark-theme .filter-toggle,.dark-theme .control-select-wrap select,.dark-theme .view-toggle { background: rgba(34,54,45,var(--glass-alpha,.66)); }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-alpha: 1 !important; --glass-header-alpha: 1 !important; --glass-blur: 0px !important; --glass-saturation: 100% !important; }
+}
+@media (max-width: 760px) {
+  .screen-intro { align-items: flex-start; margin: 4px 0 16px; }
+  .screen-intro h2 { max-width: 18ch; font-size: 27px; }
+  .screen-intro p:not(.screen-kicker) { max-width: 32ch; font-size: 14px; }
+  .screen-count { margin-top: 15px; }
+  body[data-active-tab]:not([data-active-tab="showcase"]) .ceo-kpi-grid { display: none; }
+}
+.glass-control-section input[type="range"] { -webkit-appearance: none; appearance: none; height: 48px; border: 0; background: transparent; }
+.glass-control-section input[type="range"]::-webkit-slider-runnable-track { height: 7px; border-radius: 99px; background: linear-gradient(90deg,#a6bcae,#4b9a72,#173d32); }
+.glass-control-section input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 25px; height: 25px; margin-top: -9px; border: 1px solid rgba(255,255,255,.88); border-radius: 50%; background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(214,235,218,.7)); box-shadow: 0 2px 8px rgba(16,45,33,.3),inset 0 1px 1px rgba(255,255,255,.95); }
+.glass-control-section input[type="range"]::-moz-range-track { height: 7px; border-radius: 99px; background: linear-gradient(90deg,#a6bcae,#4b9a72,#173d32); }
+.glass-control-section input[type="range"]::-moz-range-thumb { width: 25px; height: 25px; border: 1px solid rgba(255,255,255,.88); border-radius: 50%; background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(214,235,218,.7)); box-shadow: 0 2px 8px rgba(16,45,33,.3),inset 0 1px 1px rgba(255,255,255,.95); }

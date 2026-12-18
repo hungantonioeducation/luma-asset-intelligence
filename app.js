@@ -84,6 +84,7 @@ function sampleData() {
     accent: "forest",
     radius: "soft",
     density: "airy",
+    glassStrength: 92,
     profileName: "Alex",
     assets: [
       { id: uid("asset"), name: "MacBook Pro 14 M3", category: "tech", price: 2399, purchaseDate: yearsAgo(1, 2, 15), trackingMode: "calendar", uses: 1, target: 2.5, resaleValue: 1300, visual: "laptop", notes: "The daily workstation · AppleCare until 2027", status: "in_service" },
@@ -118,11 +119,26 @@ function loadData() {
   return sampleData();
 }
 function persist() { localStorage.setItem("iasset-workspace-v1", JSON.stringify(state.data)); }
+function applyGlassMaterial() {
+  const raw = Number(state.previewGlassStrength ?? state.data?.glassStrength ?? 92);
+  const strength = Math.max(0, Math.min(100, Number.isFinite(raw) ? raw : 82));
+  const root = document.documentElement;
+  root.style.setProperty("--glass-blur", `${Math.round(strength * 0.34)}px`);
+  root.style.setProperty("--glass-alpha", (0.96 - strength * 0.0037).toFixed(3));
+  root.style.setProperty("--glass-header-alpha", (0.98 - strength * 0.0015).toFixed(3));
+  root.style.setProperty("--glass-saturation", `${Math.round(100 + strength * 0.85)}%`);
+  root.dataset.glassStrength = String(strength);
+  const slider = $("#glass-strength-slider");
+  if (slider && document.activeElement !== slider) slider.value = strength;
+  const label = $("#glass-strength-value");
+  if (label) label.textContent = strength < 15 ? "Mostly solid" : strength < 45 ? "Soft glass" : strength < 75 ? "Liquid glass" : "Full glass";
+}
 function applyTheme() {
   document.body.classList.toggle("dark-theme", state.data.theme === "dark");
   document.documentElement.dataset.accent = state.data.accent || "forest";
   document.documentElement.dataset.radius = state.data.radius || "soft";
   document.documentElement.dataset.density = state.data.density || "airy";
+  applyGlassMaterial();
   $("#theme-toggle").innerHTML = state.data.theme === "light" ? "☾" : "☼";
 }
 function renderPersonalTagline() {
@@ -131,6 +147,7 @@ function renderPersonalTagline() {
   $("#personal-tagline").textContent = name ? `${label} · Private by default` : "Your belongings, in view.";
 }
 function syncPersonalizeControls() {
+  state.previewGlassStrength = null;
   const accent = state.data.accent || "forest";
   const theme = state.data.theme || "light";
   const radius = state.data.radius || "soft";
@@ -140,6 +157,8 @@ function syncPersonalizeControls() {
   $("#personal-theme").value = theme;
   $("#personal-radius").value = radius;
   $("#personal-density").value = density;
+  $("#glass-strength-slider").value = state.data.glassStrength ?? 92;
+  applyGlassMaterial();
   $$("[data-accent-choice]").forEach((button) => button.classList.toggle("active", button.dataset.accentChoice === accent));
   $$("[data-theme-choice]").forEach((button) => button.classList.toggle("active", button.dataset.themeChoice === theme));
   $$("[data-radius-choice]").forEach((button) => button.classList.toggle("active", button.dataset.radiusChoice === radius));
@@ -161,7 +180,7 @@ function soldAssets() { return state.data.assets.filter((asset) => asset.status 
 function renderCurrencyLabels() { $$(".curr-symbol").forEach((element) => { element.textContent = symbol(); }); }
 function renderKpis() {
   const active = activeAssets(); const sold = soldAssets(); const purchase = active.reduce((sum, asset) => sum + Number(asset.price || 0), 0); const resale = active.reduce((sum, asset) => sum + Number(asset.resaleValue || 0), 0); const daily = active.reduce((sum, asset) => sum + dailyAmortization(asset), 0); const retention = purchase ? resale / purchase * 100 : 0;
-  $("#kpi-active-count").textContent = `${active.length} ${active.length === 1 ? "item" : "items"}`; $("#showcase-counter").textContent = state.data.assets.length; $("#resale-counter").textContent = sold.length; $("#kpi-net-worth").textContent = money(resale); $("#kpi-depreciation-pill").textContent = `Retention ${Math.round(retention)}%`; $("#kpi-daily-cost").textContent = money(daily, 2); $("#kpi-monthly-burn").textContent = `≈ ${money(daily * 30)} / mo`;
+  $("#kpi-active-count").textContent = `${active.length} ${active.length === 1 ? "item" : "items"}`; $("#showcase-counter").textContent = state.data.assets.length; if($("#screen-asset-count")) $("#screen-asset-count").textContent = `${active.length} active ${active.length === 1 ? "asset" : "assets"}`; $("#resale-counter").textContent = sold.length; $("#kpi-net-worth").textContent = money(resale); $("#kpi-depreciation-pill").textContent = `Retention ${Math.round(retention)}%`; $("#kpi-daily-cost").textContent = money(daily, 2); $("#kpi-monthly-burn").textContent = `≈ ${money(daily * 30)} / mo`;
   const best = [...active].sort((a, b) => unitCost(a) - unitCost(b))[0]; const worst = [...active].sort((a, b) => unitCost(b) - unitCost(a))[0];
   if (best) { $("#hero-item-name").textContent = best.name; $("#hero-item-meta").textContent = `${best.trackingMode === "usage" ? best.uses.toLocaleString() + " uses logged" : assetDays(best).toLocaleString() + " days in service"}`; $("#hero-item-cost").textContent = `${money(unitCost(best), 2)} / ${unitLabel(best)}`; } else { $("#hero-item-name").textContent = "—"; $("#hero-item-meta").textContent = "Add an asset to begin"; $("#hero-item-cost").textContent = "—"; }
   if (worst) { $("#trap-item-name").textContent = worst.name; $("#trap-item-meta").textContent = `${worst.trackingMode === "usage" ? worst.uses.toLocaleString() + " uses logged" : assetDays(worst).toLocaleString() + " days in service"}`; $("#trap-item-cost").textContent = `${money(unitCost(worst), 2)} / ${unitLabel(worst)}`; } else { $("#trap-item-name").textContent = "—"; $("#trap-item-meta").textContent = "No high-cost items yet"; $("#trap-item-cost").textContent = "—"; }
@@ -226,7 +245,7 @@ function renderMoneyPlan() {
 function renderAll() { applyTheme(); if($("#mobile-currency-select")) $("#mobile-currency-select").value=state.data.currency; renderPersonalTagline(); renderCurrencyLabels(); renderKpis(); renderInventory(); renderRankings(); renderResale(); updateSimulator(); renderWishlist(); renderMoneyPlan(); }
 
 function openModal(id) { $(`#${id}-modal`).classList.remove("hidden"); }
-function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classList.add("hidden")); state.editId = null; }
+function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classList.add("hidden")); state.editId = null; state.previewGlassStrength = null; if(state.data) applyGlassMaterial(); }
 function setTrackingMode(mode) { $$(".mode-pill").forEach((pill) => pill.classList.toggle("active", pill.querySelector("input")?.value === mode)); $("#usage-counter-row").classList.toggle("hidden", mode !== "usage"); $("#mode-help-text").textContent = mode === "usage" ? "Ideal for clothing, tools, fitness equipment, and anything you count." : "Ideal for tech, furniture, subscriptions, and continuously used items."; }
 function updateAssetImagePreview(value) { const wrap=$("#asset-image-preview");const image=$("#asset-image-preview-img");if(!wrap||!image)return; if(value){image.src=value;wrap.classList.remove("hidden");}else{image.removeAttribute("src");wrap.classList.add("hidden");} }
 function handleAssetImageFile(file) { if(!file)return; const error=$("#asset-error"); if(!file.type.startsWith("image/")){error.textContent="Choose an image file such as a JPEG, PNG, or HEIC photo.";return;} if(file.size>12*1024*1024){error.textContent="This photo is larger than 12 MB. Choose a smaller image.";return;} const reader=new FileReader(); reader.onerror=()=>{error.textContent="Could not read that photo. Try choosing it again.";}; reader.onload=()=>{const image=new Image();image.onerror=()=>{error.textContent="This image format could not be opened by your browser. Try a JPEG or PNG.";};image.onload=()=>{try{const max=1200,scale=Math.min(1,max/Math.max(image.width,image.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.78);if(data.length>450_000){error.textContent="That photo is still too large after resizing. Choose a smaller photo.";return;}const stored=(state.data?.assets||[]).filter(a=>a.id!==state.editId&&String(a.customImage||"").startsWith("data:image/")).reduce((sum,a)=>sum+a.customImage.length,0);if(stored+data.length>1_500_000){error.textContent="Local photo storage is nearly full. Remove another asset photo or choose a smaller image.";return;}$("#form-custom-image").value=data;updateAssetImagePreview(data);error.textContent="";showToast("Photo ready. It will be saved on this device.");}catch(_){error.textContent="Could not prepare that photo. Try another image.";}};image.src=String(reader.result);};reader.readAsDataURL(file); }
@@ -252,6 +271,8 @@ function savePersonalization(event) {
   state.data.theme = $("#personal-theme").value || "light";
   state.data.radius = $("#personal-radius").value || "soft";
   state.data.density = $("#personal-density").value || "airy";
+  state.data.glassStrength = Number($("#glass-strength-slider").value || 92);
+  state.previewGlassStrength = null;
   persist();
   closeModals();
   renderAll();
@@ -313,6 +334,7 @@ function handleClick(event) {
 }
 
 function handleInput(event) {
+  if (event.target.id === "glass-strength-slider") { state.previewGlassStrength = Number(event.target.value); applyGlassMaterial(); return; }
   if (event.target.id === "inventory-search") { state.search = event.target.value; renderInventory(); return; }
   if (event.target.id === "sim-item-name" || event.target.id === "sim-category" || event.target.id === "sim-price" || event.target.id === "sim-lifespan" || event.target.id === "sim-frequency" || event.target.id === "sim-resale") { updateSimulator(); return; }
   if (event.target.id === "resale-price" || event.target.id === "resale-date") { updateResalePreview(); return; }
