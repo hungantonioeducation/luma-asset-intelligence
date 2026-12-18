@@ -50,10 +50,21 @@
       <button class="tab-pill active" data-tab="showcase" type="button"><span aria-hidden="true">▦</span><span class="tab-label">Assets</span><span id="showcase-counter" class="tab-counter">0</span></button>
       <button class="tab-pill" data-tab="money" type="button"><span aria-hidden="true">◉</span><span class="tab-label">Plan</span></button>
       <button class="tab-pill" data-tab="rankings" type="button"><span aria-hidden="true">▥</span><span class="tab-label">Insights</span></button>
-      <button class="tab-pill" data-tab="simulator" type="button"><span aria-hidden="true">◇</span><span class="tab-label">Decide</span></button>
       <button class="tab-pill more-nav-button" id="more-nav-toggle" type="button" aria-expanded="false"><span aria-hidden="true">•••</span><span class="tab-label">More</span></button>
     </div></nav>
-    <div id="more-nav-sheet" class="more-nav-sheet hidden" aria-label="More pages"><button data-tab="resale" type="button">↻ &nbsp; Resale &amp; P&amp;L <span id="resale-counter" class="tab-counter">0</span></button><button data-tab="philosophy" type="button">⌁ &nbsp; The mindset</button><button id="more-nav-close" type="button">Close</button></div>
+    <div id="more-nav-backdrop" class="more-nav-backdrop hidden"></div>
+    <section id="more-nav-sheet" class="more-nav-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="more-sheet-title">
+      <div class="more-sheet-handle"></div><div class="more-sheet-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2 id="more-sheet-title">More</h2></div><button id="more-nav-close" class="more-sheet-close" type="button" aria-label="Close menu">×</button></div>
+      <p class="more-sheet-section-label">TOOLS</p>
+      <button class="more-sheet-link" data-tab="simulator" type="button"><span>◇</span><span><b>Purchase decision</b><small>Compare the true cost before buying</small></span><span>›</span></button>
+      <button class="more-sheet-link" data-tab="resale" type="button"><span>↻</span><span><b>Resale &amp; P&amp;L</b><small>Record sales and see what you recovered</small></span><span id="resale-counter" class="tab-counter">0</span></button>
+      <button class="more-sheet-link" data-tab="philosophy" type="button"><span>⌁</span><span><b>The Luma approach</b><small>How to think about what you own</small></span><span>›</span></button>
+      <p class="more-sheet-section-label">PREFERENCES &amp; DATA</p>
+      <label class="more-sheet-setting"><span><b>Currency</b><small>Display amounts in</small></span><select id="mobile-currency-select"><option value="USD">USD · $</option><option value="HKD">HKD · HK$</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="JPY">JPY · ¥</option></select></label>
+      <button class="more-sheet-link" data-more-action="theme" type="button"><span>☼</span><span><b>Appearance</b><small>Switch light or dark mode</small></span><span>›</span></button>
+      <button class="more-sheet-link" data-more-action="personalize" type="button"><span>✦</span><span><b>Personalize</b><small>Choose your look and layout</small></span><span>›</span></button>
+      <button class="more-sheet-link" data-more-action="data" type="button"><span>⚙</span><span><b>Backup &amp; restore</b><small>Your data stays on this device</small></span><span>›</span></button>
+    </section>
 
     <section id="tab-showcase" class="tab-panel active">
       <div class="controls-toolbar">
