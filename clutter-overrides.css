@@ -139,3 +139,27 @@
 @media (min-width:761px) {
   #more-nav-sheet { top:50%; right:auto; bottom:auto; left:50%; width:min(500px,calc(100vw - 32px)); max-height:min(88vh,760px); transform:translate(-50%,-50%); border-bottom:1px solid var(--line); border-radius:24px; }
 }
+
+/* Final mobile readability and overflow safeguards. */
+@media (max-width:760px) {
+  #more-nav-sheet { display:block; }
+  .more-sheet-link { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  .more-sheet-link > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
+  .more-sheet-link b,.more-sheet-link small,.more-sheet-setting b,.more-sheet-setting small { display:block; white-space:normal; overflow-wrap:anywhere; }
+  .more-sheet-setting { min-width:0; }
+  .more-sheet-setting > span { min-width:0; }
+  .more-sheet-setting select { flex:0 0 auto; }
+  .ceo-kpi-grid .kpi-card { min-height:116px; }
+  .ceo-kpi-grid .kpi-footer { position:static; margin-top:7px; flex-wrap:wrap; }
+  .ceo-kpi-grid .kpi-value-row { margin-top:8px; }
+  .ceo-kpi-grid .kpi-value { font-size:clamp(22px,6vw,29px); }
+  .asset-name { white-space:normal; overflow-wrap:anywhere; line-height:1.3; }
+  .asset-note { white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
+  .asset-metric strong,.asset-metric span,.asset-progress-top { overflow-wrap:anywhere; }
+  .leaderboard-row,.resale-summary-item,.analysis-header,.breakdown-row { min-width:0; overflow-wrap:anywhere; }
+  .main-content, .tab-panel, .card-glass, .kpi-card { min-width:0; }
+  .kpi-badge,.kpi-pill { white-space:normal; text-align:center; }
+  .tab-pill .tab-label { max-width:100%; overflow-wrap:anywhere; white-space:normal; text-align:center; }
+  #tab-money .leaderboard-row { align-items:flex-start; }
+  #tab-money .leaderboard-copy { overflow-wrap:anywhere; }
+}
