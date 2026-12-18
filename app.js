@@ -46,7 +46,20 @@ function categoryLabel(category) { return CATEGORY_LABELS[category] || "Other"; 
 function categoryIcon(category) { return CATEGORY_ICONS[category] || "•"; }
 function showToast(message, error = false) { const toast = $("#toast"); toast.textContent = message; toast.classList.toggle("error", error); toast.classList.add("show"); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove("show"), 3400); }
 function setupPWA() {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    const alreadyControlled = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!alreadyControlled || window.__lumaRefreshingForWorker) return;
+      window.__lumaRefreshingForWorker = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register("./service-worker.js?v=6", { updateViaCache: "none" }).then((registration) => {
+      registration.update().catch(() => {});
+      const checkForUpdate = () => { if (document.visibilityState === "visible") registration.update().catch(() => {}); };
+      window.addEventListener("pageshow", checkForUpdate);
+      document.addEventListener("visibilitychange", checkForUpdate);
+    }).catch(() => {});
+  }
   window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); deferredInstallPrompt = event; $("#install-app-btn").classList.remove("hidden"); });
   window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; $("#install-app-btn").classList.add("hidden"); showToast("Luma was added to your home screen."); });
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
