@@ -94,3 +94,11 @@
 @media (max-width: 760px) {
   body[data-active-tab]:not([data-active-tab="showcase"]) #open-add-asset-btn { display: none; }
 }
+
+.asset-image-preview { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.asset-image-preview.hidden { display: none; }
+.asset-image-preview img { width: 92px; height: 76px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); object-fit: contain; }
+.image-url-details { margin-top: 10px; color: var(--text-soft); }
+.image-url-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; font-weight: 650; }
+.image-url-details input { width: 100%; min-height: 44px; margin-top: 7px; }
+@media (max-width:760px) { #form-image-file { min-height: 48px; padding: 9px; font-size: 14px !important; } }
