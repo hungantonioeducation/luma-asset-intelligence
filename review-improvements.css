@@ -1,0 +1,52 @@
+/* Calm, low-noise surfaces and responsive budgeting tools. */
+.spending-trend-card,.budget-planning-details { margin-top: 1rem; }
+.spending-trend-card { padding: clamp(1rem, 2vw, 1.5rem); }
+.spending-trend-card .ranking-column-header { align-items: flex-end; }
+.trend-summary { display: grid; justify-items: end; gap: .2rem; color: var(--text-muted, #737b78); font-size: .75rem; text-align: right; }
+.trend-summary strong { color: var(--text-primary, #20352b); font-size: 1.05rem; }
+.trend-summary .trend-up { color: var(--red, #bd5749); }
+.trend-summary .trend-down { color: var(--green, #26704e); }
+.spending-trend-chart { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(.35rem,1.5vw,1rem); align-items: end; min-height: 150px; padding: .75rem .1rem 0; }
+.trend-month { display: grid; grid-template-rows: 1.5rem 1fr 1.3rem; gap: .35rem; align-items: end; min-width: 0; height: 142px; padding: 0 .2rem; border: 0; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.trend-month:focus-visible { outline: 2px solid var(--accent,#347456); outline-offset: 2px; }
+.trend-value { overflow: hidden; color: var(--text-muted,#737b78); font-size: clamp(.57rem,1.5vw,.72rem); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.trend-track { display: flex; align-items: end; justify-content: center; width: 100%; height: 100%; overflow: hidden; border-radius: 9px; background: color-mix(in srgb,var(--accent,#347456) 7%,transparent); }
+.trend-bar { display: block; width: min(58%,34px); min-height: 3px; border-radius: 7px 7px 3px 3px; background: color-mix(in srgb,var(--accent,#347456) 50%,#a7bea8); transition: height .25s ease,background .2s ease; }
+.trend-month.selected .trend-bar { background: var(--accent,#347456); }
+.trend-month.selected .trend-label { color: var(--accent,#347456); font-weight: 750; }
+.trend-label { color: var(--text-muted,#737b78); font-size: .72rem; text-align: center; }
+.expense-list-filters { display: flex; align-items: center; gap: .75rem; padding: .75rem 0; }
+.expense-list-filters .search-box { flex: 1 1 240px; }
+.expense-list-filters .control-select-wrap { display: flex; align-items: center; gap: .5rem; }
+.expense-list-filters .control-select-wrap select { min-width: 145px; }
+.expense-row-actions { white-space: nowrap; }
+.expense-row-actions button { min-width: 40px; min-height: 38px; margin-left: .2rem; border: 1px solid var(--border,#dfe5df); border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+.expense-row-actions button:hover { border-color: var(--accent,#347456); color: var(--accent,#347456); }
+.expense-row-actions button[data-expense-delete] { min-width: 34px; }
+.budget-planning-details { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: var(--shadow-soft); }
+.budget-planning-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 66px; padding: 14px 18px; list-style: none; cursor: pointer; }
+.budget-planning-details > summary::-webkit-details-marker { display: none; }
+.budget-planning-details > summary > span:first-child { display: grid; gap: 3px; }
+.budget-planning-details > summary strong { color: var(--text); font-size: 14px; }
+.budget-planning-details > summary small { color: var(--text-soft); font-size: 12px; }
+.planning-disclosure { color: var(--text-soft); transition: transform .2s ease; }
+.budget-planning-details[open] .planning-disclosure { transform: rotate(180deg); }
+.budget-planning-details .rankings-hero-grid { padding: 0 12px 12px; }
+/* Reduce visual noise: one quiet surface language instead of layered glossy cards. */
+.card-glass,.kpi-card,.ranking-column,.resale-table-card,.sim-card { box-shadow: 0 1px 3px rgba(21,42,32,.045); }
+.kpi-card { border-color: color-mix(in srgb,var(--line) 75%,transparent); }
+.glow-indigo,.glow-purple,.glow-emerald,.glow-rose { background: var(--panel); }
+.card-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (max-width: 760px) {
+  .header-actions #open-add-asset-btn,.quick-purchase-open { display: none; }
+}
+@media (max-width: 520px) {
+  .spending-trend-card .ranking-column-header { align-items: flex-start; gap: .5rem; }
+  .trend-summary { max-width: 110px; }
+  .spending-trend-chart { gap: .2rem; min-height: 130px; }
+  .trend-month { height: 124px; }
+  .expense-list-filters { align-items: stretch; flex-direction: column; }
+  .expense-list-filters .control-select-wrap { justify-content: space-between; }
+  .expense-list-filters .control-select-wrap select { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .trend-bar,.planning-disclosure { transition: none; } }
