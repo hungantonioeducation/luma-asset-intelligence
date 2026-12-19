@@ -1,0 +1,45 @@
+/* Keep the mobile navigation surface confined to the rounded selection pill. */
+@media (max-width: 760px) {
+  .app-tabs-nav {
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    left: 50%;
+    width: max-content;
+    max-width: calc(100vw - 28px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: translateX(-50%);
+  }
+  .tabs-pill-container {
+    display: grid;
+    width: max-content;
+    max-width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 5px;
+    overflow: visible;
+    border: 1px solid rgba(255,255,255,.64);
+    border-radius: 28px;
+    background: linear-gradient(145deg,rgba(255,255,255,var(--glass-alpha,.66)),rgba(248,247,240,calc(var(--glass-alpha,.66) - .12)));
+    box-shadow: 0 8px 28px rgba(24,47,38,.19), inset 0 1px 0 rgba(255,255,255,.82), inset 0 -1px 0 rgba(255,255,255,.25);
+    -webkit-backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
+    backdrop-filter: saturate(var(--glass-saturation,170%)) blur(var(--glass-blur,24px));
+  }
+  .dark-theme .tabs-pill-container {
+    border-color: rgba(231,245,232,.19);
+    background: linear-gradient(145deg,rgba(43,66,56,var(--glass-alpha,.66)),rgba(26,44,36,calc(var(--glass-alpha,.66) - .08)));
+    box-shadow: 0 8px 30px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .tabs-pill-container,.dark-theme .tabs-pill-container {
+      background: var(--panel);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
