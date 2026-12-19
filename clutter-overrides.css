@@ -347,3 +347,62 @@ body[data-active-tab]:not([data-active-tab="showcase"]) .ceo-kpi-grid { display:
   #quick-expense-modal .modal-dialog { padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
   #quick-expense-modal .modal-footer { position:sticky; bottom:calc(-20px - env(safe-area-inset-bottom)); margin:12px -18px calc(-20px - env(safe-area-inset-bottom)); padding:12px 18px calc(16px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--panel); }
 }
+
+/* Budget-only mobile hierarchy: concise overview, compact forms, and readable expense rows. */
+@media (max-width:760px) {
+  #tab-money { display:flex; flex-direction:column; gap:12px; }
+  #tab-money > * { margin-top:0 !important; }
+  #tab-money .category-analysis-card { padding:15px; }
+  #tab-money .analysis-header { align-items:center; flex-wrap:wrap; gap:10px; }
+  #tab-money .analysis-header > div:first-child { min-width:0; }
+  #tab-money .analysis-header .screen-kicker { display:none; }
+  #tab-money .analysis-header h2 { margin:0; font-size:21px; }
+  #tab-money .budget-month-control { display:flex; align-items:center; gap:7px; margin-left:auto; font-size:12px; }
+  #tab-money .budget-month-control input { width:145px; min-height:42px; padding:7px; }
+  #tab-money .resale-summary-grid { gap:7px; margin-top:12px; }
+  #tab-money .resale-summary-item { min-height:70px; border:1px solid var(--line); border-radius:12px; padding:9px 10px; background:var(--panel-2); }
+  #tab-money .resale-summary-item span { font-size:11px; }
+  #tab-money .resale-summary-item strong { margin-top:4px; font-size:17px; }
+  #tab-money .resale-summary-item small { display:none; }
+  #tab-money .spending-trend-card { padding:14px; }
+  #tab-money .spending-trend-card .ranking-column-header { align-items:center; gap:8px; }
+  #tab-money .spending-trend-card h3 { margin:0; font-size:15px; }
+  #tab-money .spending-trend-chart { min-height:110px; padding-top:8px; }
+  #tab-money .rankings-hero-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+  #tab-money .ranking-column { padding:14px; }
+  #tab-money .ranking-column-header { align-items:center; gap:8px; }
+  #tab-money .ranking-column-header h3 { margin:0; font-size:16px; }
+  #tab-money .ranking-column-header p { margin:4px 0 0; font-size:12px; }
+  #tab-money .form-grid { gap:8px; margin:10px 0 12px; }
+  #tab-money .form-group { gap:4px; margin-bottom:4px; }
+  #tab-money .form-row { flex-direction:row; gap:8px; }
+  #tab-money .form-group label { font-size:12px; }
+  #tab-money .form-group input,#tab-money .form-group select { min-height:44px; padding:7px 9px; font-size:15px !important; }
+  #tab-money #expense-form > .btn { min-height:44px; }
+  #tab-money .breakdown-bars-wrap { gap:9px; margin-top:12px; }
+  #tab-money .leaderboard-row { gap:8px; padding:8px 0; }
+  #tab-money .leaderboard-copy strong { font-size:13px; }
+  #tab-money .leaderboard-copy small { font-size:11px; }
+  #tab-money .resale-table-card { padding:14px; }
+  #tab-money .resale-hero-header { align-items:center; gap:8px; }
+  #tab-money .resale-hero-header h3 { margin:0; font-size:16px; }
+  #tab-money .resale-hero-header p { margin:3px 0 0; font-size:11px; }
+  #tab-money #export-expenses-btn { min-height:40px; padding:7px 10px; font-size:12px; }
+  #tab-money .expense-list-filters { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:8px; margin:10px 0; }
+  #tab-money .expense-list-filters .search-box { min-width:0; min-height:42px; }
+  #tab-money .expense-list-filters select { width:100%; min-height:42px; padding:6px; font-size:13px !important; }
+  #tab-money .assets-table-wrap { overflow:visible; }
+  #tab-money .assets-table { display:block; min-width:0; }
+  #tab-money .assets-table thead { display:none; }
+  #tab-money .assets-table tbody { display:grid; gap:7px; }
+  #tab-money .assets-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name amount" "category date" "actions actions"; align-items:center; gap:3px 8px; border:1px solid var(--line); border-radius:12px; padding:9px 10px; background:var(--panel-2); }
+  #tab-money .assets-table tbody td { display:block; min-width:0; border:0; padding:0; font-size:12px; }
+  #tab-money .assets-table tbody td:nth-child(1) { grid-area:name; }
+  #tab-money .assets-table tbody td:nth-child(2) { grid-area:category; color:var(--muted); font-size:11px; }
+  #tab-money .assets-table tbody td:nth-child(3) { grid-area:date; color:var(--muted); font-size:11px; text-align:right; }
+  #tab-money .assets-table tbody td:nth-child(4) { grid-area:amount; font-weight:700; text-align:right; }
+  #tab-money .assets-table tbody td:nth-child(5) { grid-area:actions; justify-self:end; }
+  #tab-money .assets-table tbody td:nth-child(5) button { min-width:38px; min-height:36px; }
+  #tab-money .budget-planning-details { margin-top:0; border-radius:14px; }
+  #tab-money .budget-planning-details > summary { min-height:56px; padding:10px 14px; }
+}
