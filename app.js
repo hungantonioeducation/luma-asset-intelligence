@@ -293,6 +293,8 @@ async function removeAssetBackground(file, onProgress) {
       model: "u2netp",
       modelUrl: BACKGROUND_MODEL_URL,
       executionProviders: ["webgpu", "wasm"],
+      // This is a static site, so explicitly locate ONNX Runtime's external WASM assets.
+      wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/",
     });
   })().catch(error => {
     backgroundRemovalSessionPromise = null;
@@ -341,7 +343,7 @@ async function handleAssetImageFile(file) {
   if (file.size > 12 * 1024 * 1024) { error.textContent = "This photo is larger than 12 MB. Choose a smaller image."; return; }
   $("#save-asset-btn").disabled = true;
   error.textContent = "";
-  help.textContent = "Removing background on this device… First use downloads the image model (about 5 MB).";
+  help.textContent = "Removing background on this device… First use downloads the model and local runtime assets.";
   try {
     const foreground = await removeAssetBackground(file, (current, total) => {
       if (token !== state.imageProcessingToken || !help) return;
