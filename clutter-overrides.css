@@ -405,4 +405,15 @@ body[data-active-tab]:not([data-active-tab="showcase"]) .ceo-kpi-grid { display:
   #tab-money .assets-table tbody td:nth-child(5) button { min-width:38px; min-height:36px; }
   #tab-money .budget-planning-details { margin-top:0; border-radius:14px; }
   #tab-money .budget-planning-details > summary { min-height:56px; padding:10px 14px; }
+  /* Prevent intrinsic input/table widths from pushing the Budget screen past the viewport. */
+  #tab-money,#tab-money * { box-sizing:border-box; min-width:0; }
+  #tab-money { width:100%; overflow-x:clip; }
+  #tab-money .form-row > .form-group { min-width:0; flex:1 1 0; }
+  #tab-money input,#tab-money select { max-width:100%; min-width:0; }
+  #tab-money .expense-list-filters { grid-template-columns:minmax(0,1fr) minmax(0,130px); }
+  #tab-money .expense-list-filters .control-select-wrap { min-width:0; }
+  #tab-money .expense-list-filters .control-select-wrap select { width:100%; min-width:0; }
+  #tab-money .assets-table tbody { min-width:0; }
+  #tab-money .assets-table tbody tr { width:100%; min-width:0; }
+  #tab-money .assets-table tbody td { overflow-wrap:anywhere; }
 }
