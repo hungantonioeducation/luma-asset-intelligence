@@ -339,6 +339,8 @@ body[data-active-tab]:not([data-active-tab="showcase"]) .ceo-kpi-grid { display:
 .receipt-viewer-dialog { width:min(100%,700px); }
 .receipt-viewer-dialog > img { display:block; max-width:100%; max-height:72vh; margin:0 auto; border-radius:12px; object-fit:contain; }
 .budget-month-control { display:grid; gap:5px; font-size:13px; }
+#tab-money #budget-month { color-scheme:light; color:var(--text); border:1px solid var(--line); background:var(--panel-2); }
+body.dark-theme #tab-money #budget-month { color-scheme:dark; color:var(--text); border-color:var(--line); background:var(--panel-2); }
 @media (max-width:760px) {
   #open-quick-purchase-btn { display:none; }
   .quick-purchase-fab { position:fixed; z-index:95; right:16px; bottom:calc(env(safe-area-inset-bottom) + 94px); display:none; min-height:52px; align-items:center; justify-content:center; gap:8px; border:1px solid rgba(255,255,255,.45); border-radius:26px; padding:0 18px; color:var(--forest); background:linear-gradient(145deg,#d5f58d,#c9ef65); box-shadow:0 8px 24px rgba(23,61,50,.26),inset 0 1px 0 rgba(255,255,255,.68); font:650 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; }
@@ -405,6 +407,7 @@ body[data-active-tab]:not([data-active-tab="showcase"]) .ceo-kpi-grid { display:
   #tab-money .assets-table tbody td:nth-child(5) button { min-width:38px; min-height:36px; }
   #tab-money .budget-planning-details { margin-top:0; border-radius:14px; }
   #tab-money .budget-planning-details > summary { min-height:56px; padding:10px 14px; }
+  #tab-money #expense-category { font-size:var(--expense-category-font-size,16px) !important; }
   /* Prevent intrinsic input/table widths from pushing the Budget screen past the viewport. */
   #tab-money,#tab-money * { box-sizing:border-box; min-width:0; }
   #tab-money { width:100%; overflow-x:clip; }
