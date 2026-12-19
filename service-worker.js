@@ -1,4 +1,4 @@
-const CACHE_NAME = "luma-asset-v7";
+const CACHE_NAME = "luma-asset-v8";
 const fileUrl = (name) => new URL(name, self.registration.scope).pathname;
 const APP_SHELL = [
   "",
@@ -8,6 +8,7 @@ const APP_SHELL = [
   "personalize.css",
   "clutter-overrides.css",
   "review-improvements.css",
+  "dark-mode-contrast.css",
   "app.js",
   "manifest.webmanifest",
   "icon-192.png",
