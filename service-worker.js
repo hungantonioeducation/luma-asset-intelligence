@@ -1,4 +1,4 @@
-const CACHE_NAME = "luma-asset-v13";
+const CACHE_NAME = "luma-asset-v14";
 const fileUrl = (name) => new URL(name, self.registration.scope).pathname;
 const APP_SHELL = [
   "",

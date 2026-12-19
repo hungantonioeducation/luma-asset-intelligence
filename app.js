@@ -285,6 +285,10 @@ function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classLis
 function setTrackingMode(mode) { $$(".mode-pill").forEach((pill) => pill.classList.toggle("active", pill.querySelector("input")?.value === mode)); $("#usage-counter-row").classList.toggle("hidden", mode !== "usage"); $("#mode-help-text").textContent = mode === "usage" ? "Ideal for clothing, tools, fitness equipment, and anything you count." : "Ideal for tech, furniture, subscriptions, and continuously used items."; }
 function updateAssetImagePreview(value) { const wrap=$("#asset-image-preview");const image=$("#asset-image-preview-img");if(!wrap||!image)return; if(value){image.src=value;wrap.classList.remove("hidden");}else{image.removeAttribute("src");wrap.classList.add("hidden");} }
 const BACKGROUND_MODEL_URL = "https://cdn.jsdelivr.net/npm/@planby-tech/rmbg-webgpu@0.2.1/models/u2netp.onnx";
+function prefersWasmBackgroundRemoval() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
 async function removeAssetBackground(file, onProgress) {
   backgroundRemovalProgressHandler = onProgress;
   backgroundRemovalSessionPromise ||= (async () => {
@@ -292,7 +296,8 @@ async function removeAssetBackground(file, onProgress) {
     return module.RmbgSession.create({
       model: "u2netp",
       modelUrl: BACKGROUND_MODEL_URL,
-      executionProviders: ["webgpu", "wasm"],
+      // iOS Safari can advertise WebGPU while failing to initialize this model; WASM is more reliable there.
+      executionProviders: prefersWasmBackgroundRemoval() ? ["wasm"] : ["webgpu", "wasm"],
       // This is a static site, so explicitly locate ONNX Runtime's external WASM assets.
       wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/",
     });
@@ -366,7 +371,8 @@ async function handleAssetImageFile(file) {
       if (token !== state.imageProcessingToken) return;
       $("#form-custom-image").value = originalData;
       updateAssetImagePreview(originalData);
-      error.textContent = "Background removal was unavailable. The original photo is ready to save instead.";
+      const reason = processingError instanceof Error ? processingError.message : String(processingError || "Unknown processing error");
+      error.textContent = `Background removal failed: ${reason.slice(0, 180)}. The original photo is ready to save instead.`;
       help.textContent = "Original photo kept on this device; background was not removed.";
     } catch (fallbackError) {
       if (token !== state.imageProcessingToken) return;
