@@ -285,48 +285,13 @@ function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classLis
 function setTrackingMode(mode) { $$(".mode-pill").forEach((pill) => pill.classList.toggle("active", pill.querySelector("input")?.value === mode)); $("#usage-counter-row").classList.toggle("hidden", mode !== "usage"); $("#mode-help-text").textContent = mode === "usage" ? "Ideal for clothing, tools, fitness equipment, and anything you count." : "Ideal for tech, furniture, subscriptions, and continuously used items."; }
 function updateAssetImagePreview(value) { const wrap=$("#asset-image-preview");const image=$("#asset-image-preview-img");if(!wrap||!image)return; if(value){image.src=value;wrap.classList.remove("hidden");}else{image.removeAttribute("src");wrap.classList.add("hidden");} }
 const BACKGROUND_MODEL_URL = "https://cdn.jsdelivr.net/npm/@planby-tech/rmbg-webgpu@0.2.1/models/u2netp.onnx";
-async function downloadBackgroundModel(onProgress) {
-  const cacheName = "luma-background-model-v1";
-  try {
-    const cache = await caches.open(cacheName);
-    const cached = await cache.match(BACKGROUND_MODEL_URL);
-    if (cached) return new Uint8Array(await cached.arrayBuffer());
-  } catch (_) { /* Continue with a network fetch when Cache Storage is unavailable. */ }
-  const response = await fetch(BACKGROUND_MODEL_URL, { mode: "cors" });
-  if (!response.ok) throw new Error("Could not download the background-removal model.");
-  const length = Number(response.headers.get("content-length") || 0);
-  let modelBytes;
-  if (response.body?.getReader) {
-    const reader = response.body.getReader();
-    const chunks = [];
-    let received = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.byteLength;
-      if (length > 0) backgroundRemovalProgressHandler?.(received, length);
-    }
-    modelBytes = new Uint8Array(received);
-    let offset = 0;
-    for (const chunk of chunks) { modelBytes.set(chunk, offset); offset += chunk.byteLength; }
-  } else {
-    modelBytes = new Uint8Array(await response.arrayBuffer());
-  }
-  try {
-    const cache = await caches.open(cacheName);
-    await cache.put(BACKGROUND_MODEL_URL, new Response(modelBytes, { headers: { "Content-Type": "application/octet-stream" } }));
-  } catch (_) { /* Inference still works without persistent cache. */ }
-  return modelBytes;
-}
 async function removeAssetBackground(file, onProgress) {
   backgroundRemovalProgressHandler = onProgress;
   backgroundRemovalSessionPromise ||= (async () => {
     const module = await import("https://esm.sh/@planby-tech/rmbg-webgpu@0.2.1?bundle");
-    const modelBytes = await downloadBackgroundModel((current, total) => backgroundRemovalProgressHandler?.(current, total));
     return module.RmbgSession.create({
       model: "u2netp",
-      modelUrl: modelBytes,
+      modelUrl: BACKGROUND_MODEL_URL,
       executionProviders: ["webgpu", "wasm"],
     });
   })().catch(error => {
@@ -346,6 +311,26 @@ function imageFromBlob(blob) {
     image.src = url;
   });
 }
+async function prepareAssetImageData(blob, preserveTransparency = true) {
+  const image = await imageFromBlob(blob);
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  const scale = Math.min(1, 1200 / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext("2d", { alpha: true });
+  if (!context) throw new Error("Image processing is not available in this browser.");
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  if (!preserveTransparency) { context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); }
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  let data = preserveTransparency ? canvas.toDataURL("image/webp", .86) : canvas.toDataURL("image/jpeg", .78);
+  if (preserveTransparency && !data.startsWith("data:image/webp")) data = canvas.toDataURL("image/png");
+  if (data.length > 450_000) throw new Error("The resized photo is still too large. Choose a smaller image.");
+  const stored = (state.data?.assets || []).filter(asset => asset.id !== state.editId && String(asset.customImage || "").startsWith("data:image/")).reduce((sum, asset) => sum + asset.customImage.length, 0);
+  if (stored + data.length > 1_500_000) throw new Error("Local photo storage is nearly full. Remove another asset photo or choose a smaller image.");
+  return data;
+}
 async function handleAssetImageFile(file) {
   if (!file) return;
   const token = ++state.imageProcessingToken;
@@ -356,41 +341,36 @@ async function handleAssetImageFile(file) {
   if (file.size > 12 * 1024 * 1024) { error.textContent = "This photo is larger than 12 MB. Choose a smaller image."; return; }
   $("#save-asset-btn").disabled = true;
   error.textContent = "";
-  help.textContent = "Removing background on this device… First use downloads the image model (about 40 MB).";
+  help.textContent = "Removing background on this device… First use downloads the image model (about 5 MB).";
   try {
     const foreground = await removeAssetBackground(file, (current, total) => {
       if (token !== state.imageProcessingToken || !help) return;
       if (total > 0) help.textContent = `Downloading local model… ${Math.min(99, Math.round(current / total * 100))}%`;
-      else help.textContent = "Removing background on this device…";
+      else help.textContent = "Loading the local model and removing the background…";
     });
     if (token !== state.imageProcessingToken) return;
-    const image = await imageFromBlob(foreground);
+    const data = await prepareAssetImageData(foreground, true);
     if (token !== state.imageProcessingToken) return;
-    const max = 1200;
-    const scale = Math.min(1, max / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
-    canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
-    const context = canvas.getContext("2d", { alpha: true });
-    if (!context) throw new Error("Image processing is not available in this browser.");
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    let data = canvas.toDataURL("image/webp", .86);
-    if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/png");
-    if (data.length > 450_000) throw new Error("The transparent image is still too large after resizing. Choose a smaller photo.");
-    const stored = (state.data?.assets || []).filter(asset => asset.id !== state.editId && String(asset.customImage || "").startsWith("data:image/")).reduce((sum, asset) => sum + asset.customImage.length, 0);
-    if (stored + data.length > 1_500_000) throw new Error("Local photo storage is nearly full. Remove another asset photo or choose a smaller image.");
     $("#form-custom-image").value = data;
     updateAssetImagePreview(data);
     help.textContent = "Background removed locally. The photo stays on this device.";
+    error.textContent = "";
     showToast("Background removed.");
   } catch (processingError) {
     if (token !== state.imageProcessingToken) return;
     console.error("Background removal failed", processingError);
-    error.textContent = processingError.message?.includes("too large") || processingError.message?.includes("storage")
-      ? processingError.message
-      : "Could not remove the background. Check your connection and try another photo.";
-    help.textContent = "Item photos are processed on this device; no image is sent to a removal service.";
+    try {
+      const originalData = await prepareAssetImageData(file, false);
+      if (token !== state.imageProcessingToken) return;
+      $("#form-custom-image").value = originalData;
+      updateAssetImagePreview(originalData);
+      error.textContent = "Background removal was unavailable. The original photo is ready to save instead.";
+      help.textContent = "Original photo kept on this device; background was not removed.";
+    } catch (fallbackError) {
+      if (token !== state.imageProcessingToken) return;
+      error.textContent = fallbackError.message || processingError.message || "Could not prepare this photo.";
+      help.textContent = "Item photos are processed on this device; no image is sent to a removal service.";
+    }
   } finally {
     if (token === state.imageProcessingToken) $("#save-asset-btn").disabled = false;
   }
