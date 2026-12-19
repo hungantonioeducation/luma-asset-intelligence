@@ -12,6 +12,8 @@ const FREQUENCIES = { daily: 365, workdays: 240, weekends: 104, weekly: 52, mont
 const CURRENCY_SYMBOLS = { USD: "$", HKD: "HK$", EUR: "€", GBP: "£", JPY: "¥" };
 
 let deferredInstallPrompt = null;
+let backgroundRemovalSessionPromise = null;
+let backgroundRemovalProgressHandler = null;
 
 const state = {
   data: null,
@@ -24,6 +26,7 @@ const state = {
   editId: null,
   selectedVisual: "laptop",
   quickReceipt: "",
+  imageProcessingToken: 0,
   sim: { name: "Sony WH-1000XM5 Headphones", category: "tech", price: 399, lifespan: 30, frequency: "daily", resale: 35 },
 };
 
@@ -278,10 +281,120 @@ function renderMoneyPlan() {
 function renderAll() { applyTheme(); if($("#mobile-currency-select")) $("#mobile-currency-select").value=state.data.currency; renderPersonalTagline(); renderCurrencyLabels(); renderKpis(); renderInventory(); renderRankings(); renderResale(); updateSimulator(); renderWishlist(); renderMoneyPlan(); }
 
 function openModal(id) { $(`#${id}-modal`).classList.remove("hidden"); }
-function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classList.add("hidden")); state.editId = null; state.previewGlassStrength = null; if(state.data) applyGlassMaterial(); }
+function closeModals() { $$(".modal-backdrop").forEach((modal) => modal.classList.add("hidden")); state.editId = null; state.imageProcessingToken += 1; if($("#save-asset-btn")) $("#save-asset-btn").disabled = false; state.previewGlassStrength = null; if(state.data) applyGlassMaterial(); }
 function setTrackingMode(mode) { $$(".mode-pill").forEach((pill) => pill.classList.toggle("active", pill.querySelector("input")?.value === mode)); $("#usage-counter-row").classList.toggle("hidden", mode !== "usage"); $("#mode-help-text").textContent = mode === "usage" ? "Ideal for clothing, tools, fitness equipment, and anything you count." : "Ideal for tech, furniture, subscriptions, and continuously used items."; }
 function updateAssetImagePreview(value) { const wrap=$("#asset-image-preview");const image=$("#asset-image-preview-img");if(!wrap||!image)return; if(value){image.src=value;wrap.classList.remove("hidden");}else{image.removeAttribute("src");wrap.classList.add("hidden");} }
-function handleAssetImageFile(file) { if(!file)return; const error=$("#asset-error"); if(!file.type.startsWith("image/")){error.textContent="Choose an image file such as a JPEG, PNG, or HEIC photo.";return;} if(file.size>12*1024*1024){error.textContent="This photo is larger than 12 MB. Choose a smaller image.";return;} const reader=new FileReader(); reader.onerror=()=>{error.textContent="Could not read that photo. Try choosing it again.";}; reader.onload=()=>{const image=new Image();image.onerror=()=>{error.textContent="This image format could not be opened by your browser. Try a JPEG or PNG.";};image.onload=()=>{try{const max=1200,scale=Math.min(1,max/Math.max(image.width,image.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.78);if(data.length>450_000){error.textContent="That photo is still too large after resizing. Choose a smaller photo.";return;}const stored=(state.data?.assets||[]).filter(a=>a.id!==state.editId&&String(a.customImage||"").startsWith("data:image/")).reduce((sum,a)=>sum+a.customImage.length,0);if(stored+data.length>1_500_000){error.textContent="Local photo storage is nearly full. Remove another asset photo or choose a smaller image.";return;}$("#form-custom-image").value=data;updateAssetImagePreview(data);error.textContent="";showToast("Photo ready. It will be saved on this device.");}catch(_){error.textContent="Could not prepare that photo. Try another image.";}};image.src=String(reader.result);};reader.readAsDataURL(file); }
+const BACKGROUND_MODEL_URL = "https://cdn.jsdelivr.net/npm/@planby-tech/rmbg-webgpu@0.2.1/models/u2netp.onnx";
+async function downloadBackgroundModel(onProgress) {
+  const cacheName = "luma-background-model-v1";
+  try {
+    const cache = await caches.open(cacheName);
+    const cached = await cache.match(BACKGROUND_MODEL_URL);
+    if (cached) return new Uint8Array(await cached.arrayBuffer());
+  } catch (_) { /* Continue with a network fetch when Cache Storage is unavailable. */ }
+  const response = await fetch(BACKGROUND_MODEL_URL, { mode: "cors" });
+  if (!response.ok) throw new Error("Could not download the background-removal model.");
+  const length = Number(response.headers.get("content-length") || 0);
+  let modelBytes;
+  if (response.body?.getReader) {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.byteLength;
+      if (length > 0) backgroundRemovalProgressHandler?.(received, length);
+    }
+    modelBytes = new Uint8Array(received);
+    let offset = 0;
+    for (const chunk of chunks) { modelBytes.set(chunk, offset); offset += chunk.byteLength; }
+  } else {
+    modelBytes = new Uint8Array(await response.arrayBuffer());
+  }
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(BACKGROUND_MODEL_URL, new Response(modelBytes, { headers: { "Content-Type": "application/octet-stream" } }));
+  } catch (_) { /* Inference still works without persistent cache. */ }
+  return modelBytes;
+}
+async function removeAssetBackground(file, onProgress) {
+  backgroundRemovalProgressHandler = onProgress;
+  backgroundRemovalSessionPromise ||= (async () => {
+    const module = await import("https://esm.sh/@planby-tech/rmbg-webgpu@0.2.1?bundle");
+    const modelBytes = await downloadBackgroundModel((current, total) => backgroundRemovalProgressHandler?.(current, total));
+    return module.RmbgSession.create({
+      model: "u2netp",
+      modelUrl: modelBytes,
+      executionProviders: ["webgpu", "wasm"],
+    });
+  })().catch(error => {
+    backgroundRemovalSessionPromise = null;
+    throw error;
+  });
+  const session = await backgroundRemovalSessionPromise;
+  backgroundRemovalProgressHandler?.(0, 0);
+  return (await session.remove(file, { backgroundColor: null })).outputBlob;
+}
+function imageFromBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const image = new Image();
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not open the processed image.")); };
+    image.src = url;
+  });
+}
+async function handleAssetImageFile(file) {
+  if (!file) return;
+  const token = ++state.imageProcessingToken;
+  $("#save-asset-btn").disabled = false;
+  const error = $("#asset-error");
+  const help = $("#image-upload-help");
+  if (!file.type.startsWith("image/")) { error.textContent = "Choose an image file such as a JPEG or PNG photo."; return; }
+  if (file.size > 12 * 1024 * 1024) { error.textContent = "This photo is larger than 12 MB. Choose a smaller image."; return; }
+  $("#save-asset-btn").disabled = true;
+  error.textContent = "";
+  help.textContent = "Removing background on this device… First use downloads the image model (about 40 MB).";
+  try {
+    const foreground = await removeAssetBackground(file, (current, total) => {
+      if (token !== state.imageProcessingToken || !help) return;
+      if (total > 0) help.textContent = `Downloading local model… ${Math.min(99, Math.round(current / total * 100))}%`;
+      else help.textContent = "Removing background on this device…";
+    });
+    if (token !== state.imageProcessingToken) return;
+    const image = await imageFromBlob(foreground);
+    if (token !== state.imageProcessingToken) return;
+    const max = 1200;
+    const scale = Math.min(1, max / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
+    canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
+    const context = canvas.getContext("2d", { alpha: true });
+    if (!context) throw new Error("Image processing is not available in this browser.");
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    let data = canvas.toDataURL("image/webp", .86);
+    if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/png");
+    if (data.length > 450_000) throw new Error("The transparent image is still too large after resizing. Choose a smaller photo.");
+    const stored = (state.data?.assets || []).filter(asset => asset.id !== state.editId && String(asset.customImage || "").startsWith("data:image/")).reduce((sum, asset) => sum + asset.customImage.length, 0);
+    if (stored + data.length > 1_500_000) throw new Error("Local photo storage is nearly full. Remove another asset photo or choose a smaller image.");
+    $("#form-custom-image").value = data;
+    updateAssetImagePreview(data);
+    help.textContent = "Background removed locally. The photo stays on this device.";
+    showToast("Background removed.");
+  } catch (processingError) {
+    if (token !== state.imageProcessingToken) return;
+    console.error("Background removal failed", processingError);
+    error.textContent = processingError.message?.includes("too large") || processingError.message?.includes("storage")
+      ? processingError.message
+      : "Could not remove the background. Check your connection and try another photo.";
+    help.textContent = "Item photos are processed on this device; no image is sent to a removal service.";
+  } finally {
+    if (token === state.imageProcessingToken) $("#save-asset-btn").disabled = false;
+  }
+}
 function openAssetModal(asset = null, prefill = {}) { state.editId = asset?.id || null; state.selectedVisual = asset?.visual || prefill.visual || "laptop"; $("#modal-asset-title").textContent = asset ? "Edit asset" : "Log new asset"; $("#form-name").value = asset?.name || prefill.name || ""; $("#form-category").value = asset?.category || prefill.category || "tech"; $("#form-price").value = asset?.price ?? prefill.price ?? ""; $("#form-date").value = asset?.purchaseDate || prefill.purchaseDate || today(); $("#form-status").value = asset?.status || prefill.status || "in_service"; $("#form-target").value = asset?.target ?? prefill.target ?? 1; $("#form-resale").value = asset?.resaleValue ?? prefill.resaleValue ?? 0; $("#form-uses-count").value = asset?.uses ?? prefill.uses ?? 1; $("#form-custom-image").value = asset?.customImage || prefill.customImage || ""; $("#form-image-file").value = ""; updateAssetImagePreview(asset?.customImage || prefill.customImage || ""); $("#form-notes").value = asset?.notes || prefill.notes || ""; const mode = asset?.trackingMode || prefill.trackingMode || "calendar"; const radio = document.querySelector(`#asset-form input[value="${mode}"]`); if (radio) radio.checked = true; $$(".preset-thumb").forEach((button) => button.classList.toggle("active", button.dataset.img === state.selectedVisual)); setTrackingMode(mode); $("#asset-error").textContent = ""; openModal("asset"); }
 function saveAsset(event) { event.preventDefault(); const get = (id) => $(id).value; const name = get("#form-name").trim(); const price = Number(get("#form-price")); const date = get("#form-date"); const target = Number(get("#form-target")); const customImage = get("#form-custom-image").trim(); if (!name || !price || !date || !target) { $("#asset-error").textContent = "Add a name, price, purchase date, and target goal."; return; } if (customImage) { const localPhoto = /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(customImage); if (!localPhoto) { try { const parsed = new URL(customImage); if (parsed.protocol !== "https:") throw new Error("invalid"); } catch (_) { $("#asset-error").textContent = "Use a valid HTTPS image URL, or choose a photo from your device."; return; } } } const mode = document.querySelector('input[name="tracking-mode"]:checked')?.value || "calendar"; const existing = state.data.assets.find((asset) => asset.id === state.editId); const status = get("#form-status") || existing?.status || "in_service"; const resaleValue = Math.max(0, Number(get("#form-resale")) || 0); const next = { id: state.editId || uid("asset"), name, category: get("#form-category"), price, purchaseDate: date, trackingMode: mode, uses: mode === "usage" ? Math.max(1, Number(get("#form-uses-count")) || 1) : 1, target, resaleValue, customImage, visual: state.selectedVisual, notes: get("#form-notes").trim(), status, soldPrice: status === "sold" ? (existing?.soldPrice ?? resaleValue) : existing?.soldPrice, soldDate: status === "sold" ? (existing?.soldDate || today()) : existing?.soldDate, soldPlatform: status === "sold" ? (existing?.soldPlatform || "Manual record") : existing?.soldPlatform }; if (existing) state.data.assets = state.data.assets.map((asset) => asset.id === state.editId ? next : asset); else state.data.assets.push(next); persist(); closeModals(); renderAll(); showToast(existing ? "Asset updated." : "Asset added to your inventory."); }
 
