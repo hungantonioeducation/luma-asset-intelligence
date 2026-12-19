@@ -322,18 +322,33 @@ async function prepareAssetImageData(blob, preserveTransparency = true) {
   const image = await imageFromBlob(blob);
   const width = image.naturalWidth || image.width;
   const height = image.naturalHeight || image.height;
-  const scale = Math.min(1, 1200 / Math.max(width, height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext("2d", { alpha: true });
   if (!context) throw new Error("Image processing is not available in this browser.");
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  if (!preserveTransparency) { context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); }
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  let data = preserveTransparency ? canvas.toDataURL("image/webp", .86) : canvas.toDataURL("image/jpeg", .78);
-  if (preserveTransparency && !data.startsWith("data:image/webp")) data = canvas.toDataURL("image/png");
-  if (data.length > 450_000) throw new Error("The resized photo is still too large. Choose a smaller image.");
+  const maxDataLength = 450_000;
+  let data = "";
+  // iOS Safari may not encode WebP; its PNG fallback can be much larger than
+  // the original. Retry progressively smaller dimensions instead of rejecting
+  // an otherwise valid photo at the first size.
+  for (const maxDimension of [1200, 1000, 850, 720, 600, 500, 420, 350]) {
+    const scale = Math.min(1, maxDimension / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (!preserveTransparency) { context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); }
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (preserveTransparency) {
+      data = canvas.toDataURL("image/webp", .78);
+      if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/png");
+    } else {
+      for (const quality of [.78, .64, .5, .38]) {
+        data = canvas.toDataURL("image/jpeg", quality);
+        if (data.length <= maxDataLength) break;
+      }
+    }
+    if (data.length <= maxDataLength) break;
+  }
+  if (data.length > maxDataLength) throw new Error("This photo could not be reduced enough for local storage. Try a smaller or simpler image.");
   const stored = (state.data?.assets || []).filter(asset => asset.id !== state.editId && String(asset.customImage || "").startsWith("data:image/")).reduce((sum, asset) => sum + asset.customImage.length, 0);
   if (stored + data.length > 1_500_000) throw new Error("Local photo storage is nearly full. Remove another asset photo or choose a smaller image.");
   return data;
