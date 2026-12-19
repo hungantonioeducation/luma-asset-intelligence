@@ -525,8 +525,8 @@ function fitBudgetCategoryLabels() {
     const baseSize = Number(element.dataset.baseFontSize) || Number.parseFloat(style.fontSize) || 12;
     element.dataset.baseFontSize = String(baseSize);
     context.font = `${style.fontWeight} ${baseSize}px ${style.fontFamily}`;
-    const available = Math.max(42, element.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0));
-    const fitted = Math.max(10, Math.min(baseSize, baseSize * available / Math.max(context.measureText(text).width, 1)));
+    const available = Math.max(38, element.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0) - 14);
+    const fitted = Math.max(9, Math.min(baseSize, baseSize * available / Math.max(context.measureText(text).width, 1)));
     element.style.setProperty("--budget-category-font-size", `${fitted.toFixed(1)}px`);
   });
 }
