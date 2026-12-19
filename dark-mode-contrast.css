@@ -68,3 +68,88 @@ body.dark-theme .more-sheet-setting { color: var(--text); }
 body.dark-theme .quick-receipt-card { border-color: #91c99a; color: var(--text); background: #294936; }
 body.dark-theme .quick-camera-icon { color: #173d32; background: #d8e9d2; }
 body.dark-theme .toast-notification { color: #f2f7f1; background: #294936; }
+
+/* Dark Liquid Glass: forest-tinted material, soft edge highlights and the existing strength control. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  body.dark-theme .card-glass,
+  body.dark-theme .kpi-card,
+  body.dark-theme .ranking-column,
+  body.dark-theme .resale-table-card,
+  body.dark-theme .sim-card,
+  body.dark-theme .asset-card,
+  body.dark-theme .assets-table-wrap,
+  body.dark-theme .budget-planning-details,
+  body.dark-theme .empty-state {
+    border-color: rgba(204,237,195,.2);
+    background: linear-gradient(145deg,
+      rgba(75,108,79,var(--glass-alpha,.66)),
+      rgba(31,53,42,calc(var(--glass-alpha,.66) - .08)));
+    box-shadow: 0 12px 30px rgba(0,0,0,.22),
+      inset 0 1px 0 rgba(242,255,236,.13),
+      inset 0 -1px 0 rgba(9,24,16,.2);
+    -webkit-backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+    backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+  }
+  body.dark-theme .app-header {
+    background: rgba(23,61,50,var(--glass-header-alpha,.86));
+    -webkit-backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+    backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+  }
+  body.dark-theme .tabs-pill-container {
+    border-color: rgba(204,237,195,.2);
+    background: linear-gradient(145deg,rgba(55,82,62,var(--glass-alpha,.66)),rgba(29,49,39,calc(var(--glass-alpha,.66) - .08)));
+    box-shadow: 0 9px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(242,255,236,.14);
+    -webkit-backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+    backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+  }
+  body.dark-theme .tab-pill.active {
+    border: 1px solid rgba(218,245,207,.23);
+    background: linear-gradient(150deg,rgba(101,143,99,var(--glass-alpha,.66)),rgba(46,78,58,calc(var(--glass-alpha,.66) - .06)));
+    box-shadow: 0 2px 10px rgba(0,0,0,.2),inset 0 1px 0 rgba(242,255,236,.2);
+  }
+  body.dark-theme .search-box,
+  body.dark-theme .filter-toggle,
+  body.dark-theme .control-select-wrap select,
+  body.dark-theme .view-toggle,
+  body.dark-theme .chip,
+  body.dark-theme .icon-button {
+    background: rgba(41,67,51,var(--glass-alpha,.66));
+    -webkit-backdrop-filter: saturate(var(--glass-saturation,178%)) blur(calc(var(--glass-blur,31px) * .55));
+    backdrop-filter: saturate(var(--glass-saturation,178%)) blur(calc(var(--glass-blur,31px) * .55));
+  }
+  body.dark-theme #more-nav-sheet {
+    border-color: rgba(204,237,195,.2);
+    background: linear-gradient(145deg,rgba(47,74,55,var(--glass-alpha,.66)),rgba(26,45,36,calc(var(--glass-alpha,.66) - .06)));
+    box-shadow: 0 16px 48px rgba(0,0,0,.38),inset 0 1px 0 rgba(242,255,236,.14);
+    -webkit-backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+    backdrop-filter: saturate(var(--glass-saturation,178%)) blur(var(--glass-blur,31px));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body.dark-theme .card-glass,
+  body.dark-theme .kpi-card,
+  body.dark-theme .ranking-column,
+  body.dark-theme .resale-table-card,
+  body.dark-theme .sim-card,
+  body.dark-theme .asset-card,
+  body.dark-theme .assets-table-wrap,
+  body.dark-theme .budget-planning-details,
+  body.dark-theme .empty-state,
+  body.dark-theme .app-header,
+  body.dark-theme .tabs-pill-container,
+  body.dark-theme .tab-pill.active,
+  body.dark-theme #more-nav-sheet,
+  body.dark-theme .search-box,
+  body.dark-theme .filter-toggle,
+  body.dark-theme .control-select-wrap select,
+  body.dark-theme .view-toggle,
+  body.dark-theme .chip,
+  body.dark-theme .icon-button {
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  body.dark-theme .app-header { background: var(--forest); }
+  body.dark-theme .tab-pill.active { background: var(--green-soft); }
+}
